@@ -1,0 +1,64 @@
+##
+## docker-compose.yml — Start the full stack with one command: docker-compose up
+##
+## Services:
+##  chromadb  — vector database (port 8000)
+##  backend   — Express API     (port 4000)
+##  frontend  — React/Vite      (port 5173)
+##
+
+version: '3.8'
+
+services:
+
+  # ── ChromaDB ──────────────────────────────────────────────────────────────
+  # ChromaDB runs as a standalone HTTP server.
+  # The Express backend talks to it at http://chromadb:8000 inside Docker,
+  # or http://localhost:8000 when running services manually.
+  chromadb:
+    image: chromadb/chroma:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persist vector data between container restarts
+      - chroma_data:/chroma/chroma
+    environment:
+      - IS_PERSISTENT=TRUE
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Backend ───────────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "4000:4000"
+    environment:
+      - NODE_ENV=production
+      - PORT=4000
+      - CHROMA_URL=http://chromadb:8000   # use service name inside Docker network
+      - CORS_ORIGIN=http://localhost:5173
+    env_file:
+      - ./backend/.env                    # reads OPENAI_API_KEY from your .env file
+    depends_on:
+      chromadb:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Frontend ──────────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  chroma_data:

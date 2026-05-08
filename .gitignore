@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Environment files — never commit secrets
+.env
+backend/.env
+
+# Build output
+frontend/dist/
+frontend/.vite/
+
+# ChromaDB data — this is local data, not code
+chroma_data/
+
+# Logs
+*.log
+/tmp/*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test coverage
+coverage/
